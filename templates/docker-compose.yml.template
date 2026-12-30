@@ -13,7 +13,7 @@ services:
     restart: always
 
   hpfeeds3:
-    image: ax0n/hpfeeds3:2.2.5
+    image: ax0n/hpfeeds3:2.3.0
     links:
       - mongodb:mongodb
     ports:
@@ -21,7 +21,7 @@ services:
     restart: always
 
   mnemosyne:
-    image: ax0n/mnemosyne:2.2.2
+    image: ax0n/mnemosyne:2.3.0
     env_file:
       - ./config/sysconfig/mnemosyne.env
     links:
@@ -29,8 +29,25 @@ services:
       - hpfeeds3:hpfeeds3
     restart: always
 
+  chnserver:
+    image: ax0n/chn-server:2.3.0
+    volumes:
+      - ./storage/chnserver/sqlite:/opt/sqlite:z
+      - ./certs:/etc/letsencrypt:z
+      # Certbot live archive for the cert domain; adjust the path to your own
+      # certificate directory (see /etc/letsencrypt/archive/ on the host).
+      - ./tls:/etc/letsencrypt/archive/mhn.h-i-r.net-0002:z
+      - ./scripts:/opt/scripts:z
+    env_file:
+      - ./config/sysconfig/chnserver.env
+    links:
+      - mongodb:mongodb
+    ports:
+      - "127.0.0.1:5001:80"
+    restart: always
+
   seckc-mhn-dashboard-api:
-    image: ax0n/seckc-mhn-dashboard-api:2.2.2
+    image: ax0n/seckc-mhn-dashboard-api:2.3.0
     env_file:
       - ./config/sysconfig/seckc_mhn_api.env
     links:
@@ -38,17 +55,4 @@ services:
       - hpfeeds3:hpfeeds3
     ports:
       - "5000:5000"
-    restart: always
-
-  chnserver:
-    image: ax0n/chn-server:2.2.3
-    volumes:
-      - ./storage/chnserver/sqlite:/opt/sqlite:z
-      - ./certs:/etc/letsencrypt:z
-    env_file:
-      - ./config/sysconfig/chnserver.env
-    links:
-      - mongodb:mongodb
-    ports:
-      - "127.0.0.1:5001:80"
     restart: always

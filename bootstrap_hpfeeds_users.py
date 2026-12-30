@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Bootstrap script to provision hpfeeds users from environment files.
-This should be run after docker-compose up to ensure all hpfeeds clients
+This should be run after `docker compose up` to ensure all hpfeeds clients
 can authenticate with the hpfeeds3 broker.
 """
 
@@ -25,7 +25,7 @@ def parse_env_file(filepath):
                 env_vars[key.strip()] = value.strip()
     
     # Extract hpfeeds credentials
-    ident = env_vars.get('HPFEEDS_IDENT')
+    ident = env_vars.get('HPFEEDS_IDENT') or env_vars.get('HPFEEDS_USER')
     secret = env_vars.get('HPFEEDS_SECRET')
     channels = env_vars.get('HPFEEDS_CHANNELS', '')
     
@@ -119,7 +119,7 @@ def main():
         ], capture_output=True, text=True, timeout=5)
         
         if 'chn-quickstart-mongodb-1' not in result.stdout:
-            print("❌ MongoDB container is not running. Please run 'docker-compose up -d' first.")
+            print("❌ MongoDB container is not running. Please run 'docker compose up -d' first.")
             sys.exit(1)
     except Exception as e:
         print(f"❌ Error checking Docker containers: {e}")
@@ -139,7 +139,9 @@ def main():
     ]
     
     # Check for other hpfeeds services
-    for env_file in ['config/sysconfig/hpfeeds-cif.env', 'config/sysconfig/hpfeeds-logger.env']:
+    for env_file in ['config/sysconfig/seckc_mhn_api.env',
+                     'config/sysconfig/hpfeeds-cif.env',
+                     'config/sysconfig/hpfeeds-logger.env']:
         if os.path.exists(env_file):
             service_name = os.path.basename(env_file).replace('.env', '')
             services.append({
