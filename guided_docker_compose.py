@@ -148,13 +148,20 @@ def configure_chn():
                             certificate_strategies.keys()))
             cert_strategy = None
 
+    server_base_url = "https://%s%s" % (url_parsed.netloc, url_parsed.path)
+
     generate_sysconfig(output_file="config/sysconfig/chnserver.env",
                        template_file="templates/chn_server.env.template",
-                       server_base_url="https://%s%s" % (
-                           url_parsed.netloc, url_parsed.path),
+                       server_base_url=server_base_url,
                        password=generate_password(),
                        certificate_strategy=check_cert_strategy(
                            cert_strategy, url_parsed.netloc)
+                       )
+
+    generate_sysconfig(output_file="config/sysconfig/seckc_mhn_api.env",
+                       template_file="templates/seckc_mhn_api.env.template",
+                       server_base_url=server_base_url,
+                       seckc_secret=generate_password(32),
                        )
 
 
@@ -390,6 +397,16 @@ def main():
     if enable_feeds or reconfig or feeds_exists:
         write_docker_compose(
             "templates/docker-compose-chn-intel-feeds.yml.template", "docker-compose.yml", 'a')
+
+    print()
+    print(make_color("OKGREEN", "Stack configuration complete."))
+    print()
+    print("Next steps:")
+    print("  1. docker compose up -d")
+    print("  2. ./bootstrap.sh   (provision hpfeeds credentials)")
+    print("  3. Set CHN_APIKEY in config/sysconfig/seckc_mhn_api.env (create an")
+    print("     API key in the CHN-Server web UI) and restart the dashboard API:")
+    print("     docker compose restart seckc-mhn-dashboard-api")
 
 
 if __name__ == "__main__":
