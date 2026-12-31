@@ -1,6 +1,7 @@
 #!/bin/bash
 #
-# Deploy upstream cowrie (cowrie/cowrie) publishing to a CHN hpfeeds broker.
+# Deploy upstream cowrie (ax0n/cowrie multi-arch build of cowrie/cowrie
+# v3.1.14) publishing to a CHN hpfeeds broker.
 #
 # Usage: ./deploy_cowrie_upstream.sh <CHN_SERVER_URL> <DEPLOY_KEY>
 #   e.g. ./deploy_cowrie_upstream.sh https://mhn.h-i-r.net <deploy_key>
@@ -21,10 +22,13 @@
 # Delete ./cowrie/sensor.json to force a fresh registration.
 #
 # NOTE on arm/v7 (checked 2026-12-31 via the DockerHub registry API):
-# cowrie/cowrie:3.1.14 publishes linux/amd64 + linux/arm64 ONLY — there is
-# no linux/arm/v7 manifest. A 32-bit armhf Pi 2 cannot pull this image;
-# follow-up is either an ax0n/cowrie multi-arch build (cowrie is pure
-# Python, trivial) or running cowrie natively via pip on the Pi.
+# upstream cowrie/cowrie:3.1.14 publishes linux/amd64 + linux/arm64 ONLY —
+# no linux/arm/v7 manifest (its distroless runtime base has no arm/v7 at
+# all). We therefore deploy ax0n/cowrie:2.3.0, our own multi-arch build of
+# upstream v3.1.14 + the hpfeeds output (image source:
+# chnserver/cowrie-image/ on wildflower), which fills the arm/v7 gap for
+# 32-bit armhf Pi 2 sensors. 2.3.0 is CHN's bundle numbering; the cowrie
+# version inside the image is still ${VERSION} below.
 
 set -euo pipefail
 
@@ -36,7 +40,12 @@ fi
 URL=$1
 DEPLOY=$2
 SERVER=$(echo "${URL}" | awk -F/ '{print $3}')
+# Upstream cowrie release packaged in the image (github tag v3.1.14).
 VERSION=3.1.14
+# Our multi-arch wrapper image (amd64 + arm/v7 + arm64); IMAGE_VERSION is
+# CHN's bundle numbering, cowrie inside is ${VERSION}.
+IMAGE=ax0n/cowrie
+IMAGE_VERSION=2.3.0
 
 APP_DIR=cowrie
 mkdir -p "${APP_DIR}"
@@ -74,7 +83,7 @@ echo 'Creating docker-compose.yml...'
 cat << EOF > docker-compose.yml
 services:
   cowrie:
-    image: cowrie/cowrie:${VERSION}
+    image: ${IMAGE}:${IMAGE_VERSION}
     restart: always
     ports:
       - "22:2222"
