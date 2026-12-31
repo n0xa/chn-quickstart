@@ -1,4 +1,6 @@
 #!/bin/bash
+# Deploys into ./dionaea/ so co-located honeypots don't clobber each other's
+# docker-compose.yml (same layout as deploy_dionaea_upstream.sh).
 
 URL=$1
 DEPLOY=$2
@@ -6,6 +8,9 @@ ARCH=$3
 SERVER=$(echo ${URL} | awk -F/ '{print $3}')
 VERSION=1.9.1
 TAGS=""
+
+mkdir -p ./dionaea
+cd ./dionaea
 
 echo 'Creating docker-compose.yml...'
 cat << EOF > ./docker-compose.yml
